@@ -1,0 +1,47 @@
+﻿# ==============================================================================
+# RikkeiExpress Logistics MCP Multi-Client Configuration
+# Triệt tiêu hoàn toàn bẫy Stdio Pollution và cấu hình các MCP Servers
+# ==============================================================================
+
+spring:
+  application:
+    name: rikkei-logistics-mcp-client
+
+  # YÊU CẦU 2.2: Tắt hoàn toàn ASCII Banner của Spring Boot khi khởi động
+  # Ngăn chặn các ký tự đồ họa Spring Boot ASCII Art in ra Standard Output (stdout)
+  # gây phá vỡ định dạng gói tin JSON-RPC 2.0 của Stdio Transport
+  main:
+    banner-mode: "off"
+
+  # Vô hiệu hóa tính năng show-sql của Hibernate ra stdout (tránh pollution)
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        show_sql: false
+        format_sql: false
+
+# Cấu hình tham số cho 2 MCP Servers (Postgres & FileSystem)
+mcp:
+  # 1. Cấu hình Postgres MCP Server
+  postgres:
+    enabled: true
+    # Chuỗi kết nối JDBC/Postgres tới cơ sở dữ liệu vận tải RikkeiExpress
+    connection-url: "postgresql://postgres:postgres123@localhost:5432/rikkei_logistics_db"
+    package: "@modelcontextprotocol/server-postgres"
+  
+  # 2. Cấu hình FileSystem MCP Server
+  filesystem:
+    enabled: true
+    # Đường dẫn thư mục cục bộ lưu trữ log và báo cáo vận tải trên Windows
+    storage-path: "C:/data/logistics/"
+    package: "@modelcontextprotocol/server-filesystem"
+
+  # Cấu hình Timeouts chống treo tiến trình con (What-if Subprocess Hang)
+  client:
+    handshake-timeout-seconds: 10
+    request-timeout-seconds: 20
+
+# Cấu hình Logger sử dụng file logback-spring.xml chuyển hướng toàn bộ log sang stderr
+logging:
+  config: classpath:logback-spring.xml

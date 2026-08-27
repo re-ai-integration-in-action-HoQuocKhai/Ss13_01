@@ -1,0 +1,67 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    RikkeiExpress Logistics - Cấu hình Logback triệt tiêu Stdio Pollution
+    
+    NGUYÊN TẮC BẢO VỆ STDIO PIPES:
+    - Standard Output (stdout - File Descriptor 1) là kênh truyền tin độc quyền cho JSON-RPC 2.0.
+    - Bất kỳ ký tự log nào lọt vào stdout đều gây lỗi JSON.parse() syntax error trên MCP Client/Server.
+    - Toàn bộ log của Spring Boot, Hibernate, Netty, HikariCP được chuyển hướng 100% sang:
+        1. Standard Error (System.err - File Descriptor 2).
+        2. File log cục bộ (logs/mcp-client.log) để phục vụ audit/debug.
+-->
+<configuration scan="true" scanPeriod="30 seconds">
+
+    <!-- Định nghĩa các thuộc tính đường dẫn và định dạng log -->
+    <property name="LOG_PATH" value="logs" />
+    <property name="LOG_FILE_NAME" value="mcp-client" />
+    <property name="LOG_PATTERN" value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{40} - %msg%n" />
+
+    <!-- 1. Console Appender: BẮT BUỘC định tuyến đích đến là System.err -->
+    <appender name="STDERR_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <!-- Chuyển hướng console từ System.out mặc định sang System.err -->
+        <target>System.err</target>
+        <encoder>
+            <pattern></pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- 2. File Appender: Lưu trữ log phục vụ tra cứu và kiểm thử -->
+    <appender name="FILE_APPENDER" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>/.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>/archived/-%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>500MB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern></pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- Cấu hình mức log cho các package hệ thống và framework -->
+    <!-- Chặn log SQL debug từ Hibernate tránh ô nhiễm -->
+    <logger name="org.hibernate.SQL" level="WARN" />
+    <logger name="org.hibernate.type.descriptor.sql" level="WARN" />
+    <logger name="org.hibernate" level="INFO" />
+
+    <!-- Log của Spring Framework -->
+    <logger name="org.springframework" level="INFO" />
+    <logger name="org.springframework.boot" level="INFO" />
+
+    <!-- Log của thư viện MCP Java SDK và Spring AI MCP -->
+    <logger name="io.modelcontextprotocol" level="DEBUG" />
+    <logger name="org.springframework.ai.mcp" level="DEBUG" />
+
+    <!-- Log của mã nguồn RikkeiExpress -->
+    <logger name="com.rikkei.express" level="DEBUG" />
+
+    <!-- Root Logger đẩy toàn bộ log vào STDERR_CONSOLE và FILE_APPENDER -->
+    <root level="INFO">
+        <appender-ref ref="STDERR_CONSOLE" />
+        <appender-ref ref="FILE_APPENDER" />
+    </root>
+
+</configuration>
